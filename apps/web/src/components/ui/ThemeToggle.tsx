@@ -25,7 +25,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           "inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
           theme === "light"
-            ? "bg-white text-slate-950 shadow-sm"
+            ? "bg-[#8B5CF6] text-white shadow-sm"
             : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white",
         )}
       >
@@ -39,7 +39,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         className={cn(
           "inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
           theme === "dark"
-            ? "bg-[#191928] text-white shadow-sm"
+            ? "bg-[#8B5CF6] text-white shadow-sm"
             : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white",
         )}
       >
