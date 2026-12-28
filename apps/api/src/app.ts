@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { apiRateLimiter } from "./middleware/rateLimit.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { callsRouter } from "./routes/calls.routes.js";
 import { contactsRouter } from "./routes/contacts.routes.js";
 import { conversationsRouter } from "./routes/conversations.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
@@ -47,6 +48,7 @@ export function createApp(corsOrigin: string) {
   app.use("/conversations", conversationsRouter);
   app.use("/messages", messagesRouter);
   app.use("/uploads", uploadsRouter);
+  app.use("/calls", callsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
