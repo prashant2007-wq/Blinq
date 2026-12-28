@@ -14,8 +14,12 @@ export function RoutePlaceholder({ title, phase, description }: RoutePlaceholder
     <main className="flex min-h-screen items-center justify-center px-4 py-16">
       <GlassCard className="w-full max-w-lg p-8 text-center">
         <Badge tone="violet">{phase}</Badge>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">{title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">{description}</p>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
+          {title}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+          {description}
+        </p>
         <div className="mt-6 flex justify-center">
           <Link href="/">
             <GlowButton variant="secondary" size="md">

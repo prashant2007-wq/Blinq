@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { ThemeProvider } from "@/providers/ThemeProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,7 +17,10 @@ const geistMono = Geist_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#07070F",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#07070F" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F6FA" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -27,13 +31,21 @@ export const metadata: Metadata = {
   description: "Real-time calling and messaging in a fast, private workspace.",
 };
 
+const themeInitScript = `(function(){try{var t=localStorage.getItem('blinq-theme');var m=(t==='light'||t==='dark')?t:'dark';document.documentElement.classList.remove('dark','light');document.documentElement.classList.add(m);document.documentElement.style.colorScheme=m;}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${geistSans.className} dark`}
     >
-      <body className="bg-[#07070F] font-sans text-white antialiased">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-sans antialiased">
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
     </html>
   );
 }

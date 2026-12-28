@@ -12,9 +12,11 @@ export interface GlowButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 const variantClasses: Record<NonNullable<GlowButtonProps["variant"]>, string> = {
   primary: "bg-[#8B5CF6] text-white font-medium hover:bg-[#7C3AED]",
   secondary:
-    "border border-white/[0.12] bg-white/[0.03] text-white hover:border-white/25 hover:bg-white/[0.07]",
-  ghost: "text-zinc-300 hover:bg-white/[0.05] hover:text-white",
-  danger: "border border-rose-500/35 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25",
+    "border border-slate-900/12 bg-white text-slate-900 hover:bg-slate-50 dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-white dark:hover:border-white/25 dark:hover:bg-white/[0.07]",
+  ghost:
+    "text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-white",
+  danger:
+    "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-200",
 };
 
 const sizeClasses: Record<NonNullable<GlowButtonProps["size"]>, string> = {
@@ -23,7 +25,7 @@ const sizeClasses: Record<NonNullable<GlowButtonProps["size"]>, string> = {
   lg: "h-11 px-5 text-sm rounded-xl gap-2",
 };
 
-/** Clean action button using transform/opacity transitions and a single violet accent. */
+/** Dual-theme action button using transform/opacity transitions and a single violet accent. */
 export function GlowButton({
   children,
   className,
@@ -40,7 +42,7 @@ export function GlowButton({
       disabled={disabled || loading}
       className={cn(
         "inline-flex items-center justify-center whitespace-nowrap font-medium transition-[background-color,border-color,transform,opacity] duration-150 active:scale-[0.98]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07070F]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#07070F]",
         "disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],
