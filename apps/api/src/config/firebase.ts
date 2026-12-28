@@ -55,3 +55,20 @@ export async function verifyFirebaseToken(idToken: string): Promise<DecodedIdTok
     throw new HttpError(401, "Invalid or expired authentication token", "UNAUTHORIZED");
   }
 }
+
+/** Mints a short-lived Firebase custom token so a QR-linked desktop browser can sign in. */
+export async function createFirebaseCustomToken(uid: string): Promise<string> {
+  const app = getFirebaseApp();
+  if (!hasServiceAccount) {
+    throw new HttpError(
+      503,
+      "Firebase Admin service-account key is required in apps/api/.env for QR custom token sign-in",
+      "SERVICE_ACCOUNT_REQUIRED",
+    );
+  }
+  try {
+    return await getAuth(app).createCustomToken(uid);
+  } catch {
+    throw new HttpError(500, "Failed to mint QR sign-in token", "QR_TOKEN_FAILED");
+  }
+}
