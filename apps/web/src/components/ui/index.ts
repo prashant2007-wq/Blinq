@@ -1,5 +1,6 @@
 export * from "./Avatar";
 export * from "./Badge";
+export * from "./BlinqLogo";
 export * from "./GlassCard";
 export * from "./GlassInput";
 export * from "./GlowButton";
