@@ -41,16 +41,16 @@ export function QrLoginCard() {
   const [copiedLink, setCopiedLink] = useState(false);
 
   const pairOrigin = useMemo(() => {
-    if (typeof window === "undefined") return "";
+    if (!session || typeof window === "undefined") return "";
     const configuredPublic = process.env.NEXT_PUBLIC_PUBLIC_URL?.trim();
     if (configuredPublic) return configuredPublic.replace(/\/$/, "");
 
     const { hostname, port, protocol, origin } = window.location;
-    if ((hostname === "localhost" || hostname === "127.0.0.1") && session?.lanHost) {
+    if ((hostname === "localhost" || hostname === "127.0.0.1") && session.lanHost) {
       return `${protocol}//${session.lanHost}${port ? `:${port}` : ""}`;
     }
     return origin;
-  }, [session?.lanHost]);
+  }, [session]);
 
   const pairUrl = useMemo(() => {
     if (!session || !pairOrigin) return "";
