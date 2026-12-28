@@ -72,13 +72,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     async function subscribe() {
-      const [{ onAuthStateChanged }, { getFirebaseAuth }] = await Promise.all([
+      const [{ getRedirectResult, onAuthStateChanged }, { getFirebaseAuth }] = await Promise.all([
         import("firebase/auth"),
         import("@/lib/firebase"),
       ]);
       if (cancelled) return;
 
       const auth = getFirebaseAuth();
+      await getRedirectResult(auth).catch(() => undefined);
+
       unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
         if (!fbUser) {
           setUser(null);

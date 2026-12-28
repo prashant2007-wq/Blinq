@@ -9,7 +9,7 @@ interface GoogleSignInButtonProps {
   onError?: (message: string) => void;
 }
 
-/** Triggers Firebase Google OAuth popup sign-in and syncs the backend session. */
+/** Triggers Firebase Google OAuth sign-in (with redirect fallback if popups are blocked). */
 export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonProps) {
   const { firebaseReady, refreshSession } = useAuth();
   const [submitting, setSubmitting] = useState(false);
@@ -22,14 +22,23 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
 
     setSubmitting(true);
     try {
-      const [{ signInWithPopup }, { createGoogleProvider, getFirebaseAuth }] = await Promise.all([
-        import("firebase/auth"),
-        import("@/lib/firebase"),
-      ]);
+      const [{ signInWithPopup, signInWithRedirect }, { createGoogleProvider, getFirebaseAuth }] =
+        await Promise.all([import("firebase/auth"), import("@/lib/firebase")]);
       const auth = getFirebaseAuth();
-      await signInWithPopup(auth, createGoogleProvider());
-      await refreshSession();
-      onSuccess?.();
+      const provider = createGoogleProvider();
+
+      try {
+        await signInWithPopup(auth, provider);
+        await refreshSession();
+        onSuccess?.();
+      } catch (popupErr) {
+        const code = (popupErr as { code?: string }).code;
+        if (code === "auth/popup-blocked") {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        throw popupErr;
+      }
     } catch (err) {
       const code = (err as { code?: string }).code;
       if (code !== "auth/popup-closed-by-user") {
