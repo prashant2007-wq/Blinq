@@ -6,6 +6,11 @@ import {
   Check,
   CheckCheck,
   Clock,
+  Download,
+  FileText,
+  ImageIcon,
+  Mic,
+  Paperclip,
   Pencil,
   Phone,
   Reply,
@@ -16,12 +21,23 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from "react";
 import { Avatar, GlowButton, Skeleton } from "@/components/ui";
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { apiClient } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { formatBytes, uploadMediaFile } from "@/lib/uploads";
 import { useAuth } from "@/providers/AuthProvider";
 import { useSocket } from "@/providers/SocketProvider";
+import { VoiceRecorderBar } from "./VoiceRecorderBar";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "🔥"];
 const PICKER_EMOJIS = ["😀", "😂", "❤️", "🔥", "👍", "🎉", "🙌", "✨", "🚀", "💯"];
@@ -86,9 +102,14 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
   const [editingMsg, setEditingMsg] = useState<ChatMessage | null>(null);
   const [emojiMenuOpen, setEmojiMenuOpen] = useState(false);
   const [disappearMenuOpen, setDisappearMenuOpen] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const voice = useVoiceRecorder();
 
   const loadThread = useCallback(async () => {
     setLoading(true);
@@ -506,9 +527,64 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
                       {msg.deletedAt ? (
                         <p className="italic opacity-75 text-sm">This message was deleted</p>
                       ) : (
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                          {msg.body}
-                        </p>
+                        <div className="space-y-2">
+                          {msg.type === "IMAGE" && msg.fileUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setLightboxUrl(msg.fileUrl)}
+                              className="block overflow-hidden rounded-xl"
+                            >
+                              <img
+                                src={msg.fileUrl}
+                                alt={msg.fileName ?? "Shared image"}
+                                className="max-h-64 w-auto rounded-xl object-cover"
+                              />
+                            </button>
+                          )}
+
+                          {msg.type === "VOICE" && msg.fileUrl && (
+                            <audio
+                              controls
+                              preload="metadata"
+                              src={msg.fileUrl}
+                              className="h-9 w-56 max-w-full"
+                            />
+                          )}
+
+                          {msg.type === "FILE" && msg.fileUrl && (
+                            <a
+                              href={msg.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              download={msg.fileName ?? undefined}
+                              className={cn(
+                                "flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs transition-colors",
+                                isOwn
+                                  ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                                  : "border-slate-900/10 bg-slate-900/[0.03] text-slate-800 hover:bg-slate-900/[0.06] dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-100",
+                              )}
+                            >
+                              <FileText className="h-4 w-4 shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium">
+                                  {msg.fileName ?? "Attachment"}
+                                </p>
+                                {msg.fileSize && (
+                                  <p className="text-[10px] opacity-75">
+                                    {formatBytes(msg.fileSize)}
+                                  </p>
+                                )}
+                              </div>
+                              <Download className="h-3.5 w-3.5 shrink-0" />
+                            </a>
+                          )}
+
+                          {msg.body && (
+                            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                              {msg.body}
+                            </p>
+                          )}
+                        </div>
                       )}
 
                       <div
@@ -611,6 +687,16 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
 
       {/* Composer */}
       <footer className="border-t border-slate-900/[0.08] bg-white/80 px-4 py-3 dark:border-white/[0.07] dark:bg-[#0B0B14]/85 sm:px-6">
+        {(voice.error || uploadingMedia) && (
+          <div className="mb-2 text-xs text-[#8B5CF6]">
+            {voice.error ? (
+              <span className="text-rose-500 dark:text-rose-300">{voice.error}</span>
+            ) : (
+              <span>Uploading attachment...</span>
+            )}
+          </div>
+        )}
+
         {(replyTo || editingMsg) && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#8B5CF6]/25 bg-[#8B5CF6]/8 px-3 py-2 text-xs">
             <div className="min-w-0">
@@ -620,7 +706,7 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
                   : `Replying to ${replyTo?.sender?.name ?? "message"}`}
               </span>
               <p className="truncate text-slate-600 dark:text-zinc-400">
-                {(editingMsg ?? replyTo)?.body}
+                {(editingMsg ?? replyTo)?.body ?? "Attachment"}
               </p>
             </div>
             <button
@@ -638,53 +724,226 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
           </div>
         )}
 
-        <div className="relative flex items-end gap-2">
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          onChange={(e: ChangeEvent<HTMLInputElement>) => {
+            const picked = e.target.files?.[0];
+            e.target.value = "";
+            if (!picked) return;
+            setUploadingMedia(true);
+            setError(null);
+            void uploadMediaFile(picked, "IMAGE", picked.name)
+              .then((uploaded) =>
+                apiClient.sendMessage({
+                  conversationId,
+                  type: "IMAGE",
+                  body: draft.trim() || null,
+                  fileUrl: uploaded.fileUrl,
+                  fileName: uploaded.fileName,
+                  fileSize: uploaded.fileSize,
+                  mimeType: uploaded.mimeType,
+                  replyToId: replyTo?.id ?? null,
+                }),
+              )
+              .then(({ message }) => {
+                setMessages((prev) =>
+                  prev.some((m) => m.id === message.id) ? prev : [...prev, message],
+                );
+                setDraft("");
+                setReplyTo(null);
+              })
+              .catch((err) => {
+                setError(err instanceof Error ? err.message : "Image upload failed");
+              })
+              .finally(() => setUploadingMedia(false));
+          }}
+          className="hidden"
+        />
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.txt,.zip,.docx,.xlsx,image/*"
+          onChange={(e: ChangeEvent<HTMLInputElement>) => {
+            const picked = e.target.files?.[0];
+            e.target.value = "";
+            if (!picked) return;
+            setUploadingMedia(true);
+            setError(null);
+            void uploadMediaFile(picked, "FILE", picked.name)
+              .then((uploaded) =>
+                apiClient.sendMessage({
+                  conversationId,
+                  type: "FILE",
+                  body: draft.trim() || null,
+                  fileUrl: uploaded.fileUrl,
+                  fileName: uploaded.fileName,
+                  fileSize: uploaded.fileSize,
+                  mimeType: uploaded.mimeType,
+                  replyToId: replyTo?.id ?? null,
+                }),
+              )
+              .then(({ message }) => {
+                setMessages((prev) =>
+                  prev.some((m) => m.id === message.id) ? prev : [...prev, message],
+                );
+                setDraft("");
+                setReplyTo(null);
+              })
+              .catch((err) => {
+                setError(err instanceof Error ? err.message : "File upload failed");
+              })
+              .finally(() => setUploadingMedia(false));
+          }}
+          className="hidden"
+        />
+
+        {voice.recording ? (
+          <VoiceRecorderBar
+            seconds={voice.seconds}
+            sending={uploadingMedia || sending}
+            onCancel={voice.cancelRecording}
+            onSend={() => {
+              setUploadingMedia(true);
+              setError(null);
+              void voice
+                .stopRecording()
+                .then((blob) => {
+                  if (!blob) return null;
+                  return uploadMediaFile(blob, "VOICE", `voice-${Date.now()}.webm`);
+                })
+                .then((uploaded) => {
+                  if (!uploaded) return;
+                  return apiClient
+                    .sendMessage({
+                      conversationId,
+                      type: "VOICE",
+                      fileUrl: uploaded.fileUrl,
+                      fileName: uploaded.fileName,
+                      fileSize: uploaded.fileSize,
+                      mimeType: uploaded.mimeType,
+                      replyToId: replyTo?.id ?? null,
+                    })
+                    .then(({ message }) => {
+                      setMessages((prev) =>
+                        prev.some((m) => m.id === message.id) ? prev : [...prev, message],
+                      );
+                      setReplyTo(null);
+                    });
+                })
+                .catch((err) => {
+                  setError(err instanceof Error ? err.message : "Voice upload failed");
+                })
+                .finally(() => setUploadingMedia(false));
+            }}
+          />
+        ) : (
+          <div className="relative flex items-end gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              disabled={uploadingMedia || Boolean(editingMsg)}
+              onClick={() => imageInputRef.current?.click()}
+              aria-label="Send image"
+              className="rounded-xl border border-slate-900/10 p-2.5 text-slate-500 transition-colors hover:bg-slate-900/5 disabled:opacity-40 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/[0.06]"
+            >
+              <ImageIcon className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              disabled={uploadingMedia || Boolean(editingMsg)}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Attach file"
+              className="rounded-xl border border-slate-900/10 p-2.5 text-slate-500 transition-colors hover:bg-slate-900/5 disabled:opacity-40 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/[0.06]"
+            >
+              <Paperclip className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEmojiMenuOpen((v) => !v)}
+              aria-label="Insert emoji"
+              className="rounded-xl border border-slate-900/10 p-2.5 text-slate-500 transition-colors hover:bg-slate-900/5 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/[0.06]"
+            >
+              <Smile className="h-4 w-4" />
+            </button>
+
+            {emojiMenuOpen && (
+              <div className="absolute bottom-14 left-0 z-30 flex flex-wrap gap-1 rounded-2xl border border-slate-900/10 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#131322]">
+                {PICKER_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => setDraft((prev) => `${prev}${emoji}`)}
+                    className="rounded-lg p-1.5 text-base hover:bg-slate-900/5 dark:hover:bg-white/10"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <textarea
+              rows={1}
+              value={draft}
+              onChange={(e) => handleDraftChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Write a message..."
+              className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#8B5CF6]/50 focus:outline-none dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500"
+            />
+
+            {!editingMsg && !draft.trim() ? (
+              <button
+                type="button"
+                disabled={uploadingMedia}
+                onClick={() => void voice.startRecording()}
+                aria-label="Record voice note"
+                className="rounded-xl border border-slate-900/10 p-2.5 text-[#8B5CF6] transition-colors hover:bg-[#8B5CF6]/10 dark:border-white/10"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+            ) : (
+              <GlowButton
+                type="button"
+                variant="primary"
+                size="md"
+                loading={sending || uploadingMedia}
+                disabled={!draft.trim()}
+                onClick={() => void handleSubmit()}
+                aria-label="Send message"
+              >
+                <SendHorizontal className="h-4 w-4" />
+              </GlowButton>
+            )}
+          </div>
+        )}
+      </footer>
+
+      {lightboxUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+        >
           <button
             type="button"
-            onClick={() => setEmojiMenuOpen((v) => !v)}
-            aria-label="Insert emoji"
-            className="rounded-xl border border-slate-900/10 p-2.5 text-slate-500 transition-colors hover:bg-slate-900/5 dark:border-white/10 dark:text-zinc-400 dark:hover:bg-white/[0.06]"
+            onClick={() => setLightboxUrl(null)}
+            aria-label="Close image preview"
+            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
           >
-            <Smile className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
-
-          {emojiMenuOpen && (
-            <div className="absolute bottom-14 left-0 z-30 flex flex-wrap gap-1 rounded-2xl border border-slate-900/10 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#131322]">
-              {PICKER_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => setDraft((prev) => `${prev}${emoji}`)}
-                  className="rounded-lg p-1.5 text-base hover:bg-slate-900/5 dark:hover:bg-white/10"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <textarea
-            rows={1}
-            value={draft}
-            onChange={(e) => handleDraftChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Write a message..."
-            className="max-h-36 min-h-[42px] flex-1 resize-none rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#8B5CF6]/50 focus:outline-none dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500"
+          <img
+            src={lightboxUrl}
+            alt="Full screen preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain"
           />
-
-          <GlowButton
-            type="button"
-            variant="primary"
-            size="md"
-            loading={sending}
-            disabled={!draft.trim()}
-            onClick={() => void handleSubmit()}
-            aria-label="Send message"
-          >
-            <SendHorizontal className="h-4 w-4" />
-          </GlowButton>
         </div>
-      </footer>
+      )}
     </div>
   );
 }
