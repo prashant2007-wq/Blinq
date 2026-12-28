@@ -3,18 +3,18 @@ import Link from "next/link";
 import { GlowButton } from "@/components/ui";
 import { HeroPreview } from "./HeroPreview";
 
-/** Redesigned minimal hero with Geist two-line headline and cursor-tilting product preview. */
+/** Minimal dual-theme hero with Geist two-line headline and interactive 3D-tilting preview. */
 export function HeroSection() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-28 pt-32 sm:px-6 sm:pt-40">
+    <section className="mx-auto max-w-6xl px-4 pb-24 pt-32 sm:px-6 sm:pt-40">
       <div className="max-w-2xl">
-        <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.035em] text-white sm:text-5xl lg:text-[3.5rem]">
+        <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.035em] text-slate-950 dark:text-white sm:text-5xl lg:text-[3.5rem]">
           Calls and messaging,
           <br />
           kept simple and direct.
         </h1>
 
-        <p className="mt-6 max-w-lg text-base leading-relaxed text-zinc-400 sm:text-lg">
+        <p className="mt-6 max-w-lg text-base leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-lg">
           1:1 and group chats, voice notes, and voice or video calls with the contacts you choose.
         </p>
 
@@ -33,7 +33,7 @@ export function HeroSection() {
         </div>
       </div>
 
-      <div className="mt-16 sm:mt-20">
+      <div className="mt-14 sm:mt-16">
         <HeroPreview />
       </div>
     </section>
