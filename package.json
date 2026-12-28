@@ -1,0 +1,30 @@
+{
+  "name": "blinq",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c violet,cyan \"npm run dev -w @blinq/api\" \"npm run dev -w @blinq/web\"",
+    "dev:api": "npm run dev -w @blinq/api",
+    "dev:web": "npm run dev -w @blinq/web",
+    "build": "npm run build -w @blinq/shared && npm run build -w @blinq/api && npm run build -w @blinq/web",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck -w @blinq/shared && npm run typecheck -w @blinq/api && npm run typecheck -w @blinq/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.21.0",
+    "prettier": "^3.5.2",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
