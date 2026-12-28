@@ -19,7 +19,7 @@ import {
   VideoOff,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Avatar } from "@/components/ui";
+import { Avatar, BlinqLogo } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
 
@@ -286,9 +286,7 @@ export function HeroPreview() {
           {/* Left vertical navigation rail */}
           <div className="hidden flex-col items-center justify-between border-r border-slate-900/[0.07] bg-slate-50/70 py-5 dark:border-white/[0.06] dark:bg-[#090910] lg:col-span-1 lg:flex">
             <div className="flex flex-col items-center gap-5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5CF6] text-xs font-bold text-white">
-                B
-              </span>
+              <BlinqLogo size="md" showWordmark={false} />
               <div className="flex flex-col items-center gap-2">
                 {[
                   { icon: Home, label: "Home", active: false },

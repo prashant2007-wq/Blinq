@@ -4,7 +4,7 @@ import { LogOut, MessageSquare, Settings, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { Avatar, GlowButton, ThemeToggle } from "@/components/ui";
+import { Avatar, BlinqLogo, GlowButton, ThemeToggle } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -46,13 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-900/[0.08] bg-white p-4 dark:border-white/[0.07] dark:bg-[#0B0B14] md:flex">
         <div>
           <div className="flex items-center justify-between px-2 py-1">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8B5CF6] text-xs font-bold text-white">
-                B
-              </span>
-              <span className="text-base font-semibold tracking-tight text-slate-950 dark:text-white">
-                Blinq
-              </span>
+            <Link href="/">
+              <BlinqLogo size="md" />
             </Link>
             <ThemeToggle />
           </div>
@@ -115,11 +110,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile top bar */}
       <header className="flex items-center justify-between border-b border-slate-900/[0.08] bg-white px-4 py-3 dark:border-white/[0.07] dark:bg-[#0B0B14] md:hidden">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#8B5CF6] text-xs font-bold text-white">
-            B
-          </span>
-          <span className="text-sm font-semibold text-slate-950 dark:text-white">Blinq</span>
+        <Link href="/">
+          <BlinqLogo size="sm" />
         </Link>
         <ThemeToggle />
       </header>

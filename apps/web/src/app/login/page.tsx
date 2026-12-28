@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { PhoneOtpForm } from "@/components/auth/PhoneOtpForm";
-import { GlassCard, ThemeToggle } from "@/components/ui";
+import { BlinqLogo, GlassCard, ThemeToggle } from "@/components/ui";
 import { useAuth } from "@/providers/AuthProvider";
 
 export default function LoginPage() {
@@ -36,14 +36,7 @@ export default function LoginPage() {
 
       <div className="mx-auto my-12 w-full max-w-md">
         <GlassCard className="p-6 sm:p-8">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8B5CF6] text-xs font-bold text-white">
-              B
-            </span>
-            <span className="text-base font-semibold tracking-tight text-slate-950 dark:text-white">
-              Blinq
-            </span>
-          </div>
+          <BlinqLogo size="md" />
 
           <h1 className="mt-6 text-2xl font-semibold tracking-[-0.025em] text-slate-950 dark:text-white">
             Sign in to your account
