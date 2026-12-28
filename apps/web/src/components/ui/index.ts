@@ -5,3 +5,4 @@ export * from "./GlassInput";
 export * from "./GlowButton";
 export * from "./Modal";
 export * from "./Skeleton";
+export * from "./ThemeToggle";
