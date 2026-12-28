@@ -1,4 +1,7 @@
 import type {
+  CallJoinPayload,
+  CallRecord,
+  CallType,
   ChatMessage,
   ContactRecord,
   ContactsOverview,
@@ -216,5 +219,30 @@ export const apiClient = {
     apiRequest<SignedUploadResponse>("/uploads/sign", {
       method: "POST",
       body: JSON.stringify(input),
+    }),
+
+  listCalls: () => apiRequest<{ calls: CallRecord[] }>("/calls"),
+
+  startCall: (conversationId: string, type: CallType) =>
+    apiRequest<CallJoinPayload>("/calls", {
+      method: "POST",
+      body: JSON.stringify({ conversationId, type }),
+    }),
+
+  getCall: (callId: string) => apiRequest<CallJoinPayload>(`/calls/${encodeURIComponent(callId)}`),
+
+  acceptCall: (callId: string) =>
+    apiRequest<CallJoinPayload>(`/calls/${encodeURIComponent(callId)}/accept`, {
+      method: "POST",
+    }),
+
+  declineCall: (callId: string) =>
+    apiRequest<{ call: CallRecord }>(`/calls/${encodeURIComponent(callId)}/decline`, {
+      method: "POST",
+    }),
+
+  endCall: (callId: string) =>
+    apiRequest<{ call: CallRecord }>(`/calls/${encodeURIComponent(callId)}/end`, {
+      method: "POST",
     }),
 };
