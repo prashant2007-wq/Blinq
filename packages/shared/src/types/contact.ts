@@ -12,3 +12,18 @@ export interface ContactRecord {
   user?: PublicUser;
   contact?: PublicUser;
 }
+
+export type ContactRelationship =
+  "NONE" | "PENDING_SENT" | "PENDING_RECEIVED" | "ACCEPTED" | "BLOCKED";
+
+export interface UserSearchResult extends PublicUser {
+  relationship: ContactRelationship;
+  contactRecordId: string | null;
+}
+
+export interface ContactsOverview {
+  accepted: ContactRecord[];
+  incoming: ContactRecord[];
+  outgoing: ContactRecord[];
+  blocked: ContactRecord[];
+}

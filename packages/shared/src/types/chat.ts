@@ -54,3 +54,8 @@ export interface ConversationSummary {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface MessagesPageResponse {
+  messages: ChatMessage[];
+  nextCursor: string | null;
+}
