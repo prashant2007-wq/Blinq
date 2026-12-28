@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,7 +16,17 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (loading || !user) return;
-    router.replace(needsOnboarding ? "/onboarding" : "/chats");
+    if (needsOnboarding) {
+      router.replace("/onboarding");
+      return;
+    }
+    const nextParam =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
+    const safeNext =
+      nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/chats";
+    router.replace(safeNext);
   }, [loading, user, needsOnboarding, router]);
 
   const activeError = formError || sessionError;
@@ -74,6 +84,14 @@ export default function LoginPage() {
             </div>
 
             <PhoneOtpForm onError={(msg) => setFormError(msg || null)} />
+
+            <Link
+              href="/qr"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-900/12 bg-slate-900/[0.03] px-4 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#8B5CF6]/40 hover:text-slate-950 dark:border-white/[0.1] dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:text-white"
+            >
+              <QrCode className="h-4 w-4 text-[#8B5CF6]" />
+              Link browser by scanning QR code
+            </Link>
           </div>
         </GlassCard>
       </div>

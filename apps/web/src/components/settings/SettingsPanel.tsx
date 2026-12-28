@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, ShieldCheck, SunMoon } from "lucide-react";
+import { LogOut, QrCode, ShieldCheck, SunMoon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge, GlassCard, GlowButton, ThemeToggle } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -55,6 +55,28 @@ export function SettingsPanel() {
               <Badge tone="neutral">English only</Badge>
             </div>
           </div>
+        </div>
+      </GlassCard>
+
+      <GlassCard className="p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8B5CF6]/12 text-[#8B5CF6]">
+              <QrCode className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-slate-950 dark:text-white">
+                Linked Web Device (QR)
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-zinc-400">
+                Scan a Blinq QR code on any desktop browser to chat and call directly on web.
+              </p>
+            </div>
+          </div>
+          <GlowButton variant="secondary" size="md" onClick={() => router.push("/qr")}>
+            <QrCode className="h-4 w-4" />
+            Open QR page
+          </GlowButton>
         </div>
       </GlassCard>
 
