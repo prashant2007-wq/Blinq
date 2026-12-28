@@ -1,13 +1,22 @@
 import type {
+  ChatMessage,
+  ContactRecord,
+  ContactsOverview,
+  ConversationSummary,
+  CreateConversationInput,
+  MessagesPageResponse,
   QrSessionConfirmResponse,
   QrSessionCreateResponse,
   QrSessionStatusResponse,
+  ReactionSummary,
+  SendMessageInput,
   SessionResponse,
   UpdateProfileInput,
+  UserSearchResult,
 } from "@blinq/shared";
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
 
-function getApiBaseUrl(): string {
+export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
   if (typeof window === "undefined") return configured;
 
@@ -103,4 +112,101 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify({ secret }),
     }),
+
+  searchUsers: (query: string) =>
+    apiRequest<{ users: UserSearchResult[] }>(`/users/search?q=${encodeURIComponent(query)}`),
+
+  getContacts: () => apiRequest<ContactsOverview>("/contacts"),
+
+  sendContactRequest: (targetUserId: string) =>
+    apiRequest<{ contact: ContactRecord }>("/contacts/request", {
+      method: "POST",
+      body: JSON.stringify({ targetUserId }),
+    }),
+
+  respondContactRequest: (requestId: string, action: "ACCEPT" | "DECLINE") =>
+    apiRequest<{ status: "ACCEPTED" | "DECLINED"; contact?: ContactRecord }>(
+      `/contacts/${encodeURIComponent(requestId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ action }),
+      },
+    ),
+
+  blockUser: (targetUserId: string) =>
+    apiRequest<{ contact: ContactRecord }>(`/contacts/${encodeURIComponent(targetUserId)}/block`, {
+      method: "POST",
+    }),
+
+  unblockUser: (targetUserId: string) =>
+    apiRequest<{ ok: true }>(`/contacts/${encodeURIComponent(targetUserId)}/block`, {
+      method: "DELETE",
+    }),
+
+  removeContact: (targetUserId: string) =>
+    apiRequest<{ ok: true }>(`/contacts/${encodeURIComponent(targetUserId)}`, {
+      method: "DELETE",
+    }),
+
+  listConversations: () => apiRequest<{ conversations: ConversationSummary[] }>("/conversations"),
+
+  createConversation: (input: CreateConversationInput) =>
+    apiRequest<{ conversation: ConversationSummary }>("/conversations", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  getConversation: (conversationId: string) =>
+    apiRequest<{ conversation: ConversationSummary }>(
+      `/conversations/${encodeURIComponent(conversationId)}`,
+    ),
+
+  listMessages: (conversationId: string, cursor?: string) => {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    return apiRequest<MessagesPageResponse>(
+      `/conversations/${encodeURIComponent(conversationId)}/messages${query}`,
+    );
+  },
+
+  markConversationRead: (conversationId: string) =>
+    apiRequest<{ lastReadAt: string }>(
+      `/conversations/${encodeURIComponent(conversationId)}/read`,
+      { method: "POST" },
+    ),
+
+  updateDisappearTimer: (conversationId: string, disappearAfter: number | null) =>
+    apiRequest<{ conversation: ConversationSummary }>(
+      `/conversations/${encodeURIComponent(conversationId)}/disappear`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ disappearAfter }),
+      },
+    ),
+
+  sendMessage: (input: SendMessageInput) =>
+    apiRequest<{ message: ChatMessage }>("/messages", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  editMessage: (messageId: string, body: string) =>
+    apiRequest<{ message: ChatMessage }>(`/messages/${encodeURIComponent(messageId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ body }),
+    }),
+
+  deleteMessage: (messageId: string) =>
+    apiRequest<{ messageId: string; conversationId: string }>(
+      `/messages/${encodeURIComponent(messageId)}`,
+      { method: "DELETE" },
+    ),
+
+  toggleReaction: (messageId: string, emoji: string) =>
+    apiRequest<{ messageId: string; conversationId: string; reactions: ReactionSummary[] }>(
+      `/messages/${encodeURIComponent(messageId)}/reactions`,
+      {
+        method: "POST",
+        body: JSON.stringify({ emoji }),
+      },
+    ),
 };
