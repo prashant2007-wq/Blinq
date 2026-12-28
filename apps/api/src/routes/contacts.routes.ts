@@ -16,10 +16,48 @@ import {
   sendContactRequest,
   unblockUser,
 } from "../services/contact.service.js";
+import {
+  acceptContactInvite,
+  createContactInvite,
+  getContactInvite,
+} from "../services/invite.service.js";
 
 export const contactsRouter = Router();
 
+contactsRouter.get("/invite/:code", async (req, res, next) => {
+  try {
+    const code = Array.isArray(req.params.code) ? req.params.code[0] : req.params.code;
+    if (!code) throw new HttpError(400, "Missing invite code", "INVALID_INVITE");
+    const preview = await getContactInvite(code);
+    res.json(preview);
+  } catch (err) {
+    next(err);
+  }
+});
+
 contactsRouter.use(requireAuth);
+
+contactsRouter.post("/invite", async (req, res, next) => {
+  try {
+    if (!req.user) throw new HttpError(401, "Unauthorized", "UNAUTHORIZED");
+    const invite = await createContactInvite(req.user);
+    res.status(201).json(invite);
+  } catch (err) {
+    next(err);
+  }
+});
+
+contactsRouter.post("/invite/:code/accept", async (req, res, next) => {
+  try {
+    if (!req.user) throw new HttpError(401, "Unauthorized", "UNAUTHORIZED");
+    const code = Array.isArray(req.params.code) ? req.params.code[0] : req.params.code;
+    if (!code) throw new HttpError(400, "Missing invite code", "INVALID_INVITE");
+    const result = await acceptContactInvite(req.user.id, code);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
 
 contactsRouter.get("/", async (req, res, next) => {
   try {

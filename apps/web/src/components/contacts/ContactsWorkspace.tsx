@@ -4,6 +4,8 @@ import type { ContactRecord, ContactsOverview, PublicUser, UserSearchResult } fr
 import {
   Ban,
   Check,
+  Copy,
+  Link2,
   MessageSquare,
   Search,
   ShieldOff,
@@ -36,6 +38,9 @@ export function ContactsWorkspace() {
   const [searchResults, setSearchResults] = useState<UserSearchResult[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [creatingInvite, setCreatingInvite] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   const loadContacts = useCallback(async () => {
     try {
@@ -165,6 +170,27 @@ export function ContactsWorkspace() {
     }
   }
 
+  async function handleGenerateInvite() {
+    setCreatingInvite(true);
+    setError(null);
+    setCopiedInvite(false);
+    try {
+      const res = await apiClient.createContactInvite();
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const url = `${origin}/invite/${res.code}`;
+      setInviteUrl(url);
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url).catch(() => undefined);
+        setCopiedInvite(true);
+        setTimeout(() => setCopiedInvite(false), 2500);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate invite link");
+    } finally {
+      setCreatingInvite(false);
+    }
+  }
+
   if (!user) return null;
 
   return (
@@ -178,14 +204,72 @@ export function ContactsWorkspace() {
         </div>
       )}
 
-      {/* Search by @username or name */}
+      {/* Shareable invite link */}
+      <GlassCard className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8B5CF6]/12 text-[#8B5CF6]">
+              <Link2 className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-slate-950 dark:text-white">
+                Invite a friend with a link
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-zinc-400">
+                Anyone who opens this 24-hour link and signs in with Google or Phone is added to
+                your contacts automatically.
+              </p>
+            </div>
+          </div>
+
+          <GlowButton
+            size="sm"
+            variant="secondary"
+            loading={creatingInvite}
+            onClick={() => void handleGenerateInvite()}
+          >
+            {copiedInvite ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                Link copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5 text-[#8B5CF6]" />
+                Generate invite link
+              </>
+            )}
+          </GlowButton>
+        </div>
+
+        {inviteUrl && (
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3 py-2 font-mono text-xs text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300">
+            <span className="truncate">{inviteUrl}</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (navigator.clipboard) {
+                  void navigator.clipboard.writeText(inviteUrl);
+                  setCopiedInvite(true);
+                  setTimeout(() => setCopiedInvite(false), 2000);
+                }
+              }}
+              className="shrink-0 font-sans text-xs font-medium text-[#8B5CF6] hover:text-[#7C3AED]"
+            >
+              Copy
+            </button>
+          </div>
+        )}
+      </GlassCard>
+
+      {/* Search by @username, name, or Google email */}
       <GlassCard className="p-5 sm:p-6">
         <div className="space-y-4">
           <GlassInput
             label="Find people on Blinq"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by @username or display name (min 2 chars)"
+            placeholder="Search by @username, name, or Google email"
             icon={<Search className="h-4 w-4" />}
           />
 

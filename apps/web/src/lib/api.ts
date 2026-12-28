@@ -3,6 +3,9 @@ import type {
   CallRecord,
   CallType,
   ChatMessage,
+  ContactInviteAcceptResponse,
+  ContactInviteCreateResponse,
+  ContactInvitePreviewResponse,
   ContactRecord,
   ContactsOverview,
   ConversationSummary,
@@ -243,6 +246,17 @@ export const apiClient = {
 
   endCall: (callId: string) =>
     apiRequest<{ call: CallRecord }>(`/calls/${encodeURIComponent(callId)}/end`, {
+      method: "POST",
+    }),
+
+  createContactInvite: () =>
+    apiRequest<ContactInviteCreateResponse>("/contacts/invite", { method: "POST" }),
+
+  getContactInvite: (code: string) =>
+    apiRequest<ContactInvitePreviewResponse>(`/contacts/invite/${encodeURIComponent(code)}`),
+
+  acceptContactInvite: (code: string) =>
+    apiRequest<ContactInviteAcceptResponse>(`/contacts/invite/${encodeURIComponent(code)}/accept`, {
       method: "POST",
     }),
 };

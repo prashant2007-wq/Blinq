@@ -27,3 +27,20 @@ export interface ContactsOverview {
   outgoing: ContactRecord[];
   blocked: ContactRecord[];
 }
+
+export interface ContactInviteCreateResponse {
+  code: string;
+  expiresAt: string;
+  inviter: PublicUser;
+}
+
+export interface ContactInvitePreviewResponse {
+  code: string;
+  expiresAt: string;
+  inviter: PublicUser;
+}
+
+export interface ContactInviteAcceptResponse {
+  conversationId: string;
+  inviter: PublicUser;
+}

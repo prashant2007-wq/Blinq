@@ -74,14 +74,17 @@ export async function searchUsers(
   const cleaned = rawQuery.trim().replace(/^@+/, "");
   if (cleaned.length < 2) return [];
 
+  const isEmailQuery = cleaned.includes("@");
   const users = await prisma.user.findMany({
     where: {
       id: { not: currentUserId },
       NOT: { username: { startsWith: "blinq_" } },
-      OR: [
-        { username: { contains: cleaned, mode: "insensitive" } },
-        { name: { contains: cleaned, mode: "insensitive" } },
-      ],
+      OR: isEmailQuery
+        ? [{ email: { equals: cleaned, mode: "insensitive" } }]
+        : [
+            { username: { contains: cleaned, mode: "insensitive" } },
+            { name: { contains: cleaned, mode: "insensitive" } },
+          ],
     },
     orderBy: [{ username: "asc" }],
     take: 20,
