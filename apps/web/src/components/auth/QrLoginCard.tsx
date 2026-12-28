@@ -1,7 +1,15 @@
 "use client";
 
 import type { QrSessionCreateResponse } from "@blinq/shared";
-import { CheckCircle2, QrCode, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -30,14 +38,38 @@ export function QrLoginCard() {
   );
   const [approvedName, setApprovedName] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const pairOrigin = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    const configuredPublic = process.env.NEXT_PUBLIC_PUBLIC_URL?.trim();
+    if (configuredPublic) return configuredPublic.replace(/\/$/, "");
+
+    const { hostname, port, protocol, origin } = window.location;
+    if ((hostname === "localhost" || hostname === "127.0.0.1") && session?.lanHost) {
+      return `${protocol}//${session.lanHost}${port ? `:${port}` : ""}`;
+    }
+    return origin;
+  }, [session?.lanHost]);
 
   const pairUrl = useMemo(() => {
-    if (!session || typeof window === "undefined") return "";
-    const url = new URL("/qr/confirm", window.location.origin);
+    if (!session || !pairOrigin) return "";
+    const url = new URL("/qr/confirm", pairOrigin);
     url.searchParams.set("session", session.sessionId);
     url.searchParams.set("secret", session.secret);
     return url.toString();
-  }, [session]);
+  }, [session, pairOrigin]);
+
+  const handleCopyPairUrl = async () => {
+    if (!pairUrl || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(pairUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Clipboard write unavailable.
+    }
+  };
 
   const startNewSession = useCallback(async () => {
     setStatus("loading");
@@ -251,12 +283,40 @@ export function QrLoginCard() {
           </button>
         </div>
 
-        <div className="mt-4 flex w-full items-center gap-2 rounded-xl border border-slate-900/8 bg-slate-900/[0.03] px-3 py-2.5 text-xs text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-400">
-          <Smartphone className="h-4 w-4 shrink-0 text-[#8B5CF6]" />
-          <span>
-            Point your phone camera at the code above while signed in to open Blinq chats and calls
-            here instantly.
-          </span>
+        <div className="mt-4 flex w-full items-start justify-between gap-3 rounded-xl border border-slate-900/8 bg-slate-900/[0.03] px-3 py-2.5 text-xs text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-400">
+          <div className="flex items-start gap-2">
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5CF6]" />
+            <div className="space-y-1">
+              <p>
+                Point your phone camera at the code above on the same Wi-Fi to open Blinq chats and
+                calls here.
+              </p>
+              {pairOrigin && (
+                <p className="font-mono text-[11px] text-slate-500 dark:text-zinc-500">
+                  Target: {pairOrigin}
+                </p>
+              )}
+            </div>
+          </div>
+          {pairUrl && (
+            <button
+              type="button"
+              onClick={() => void handleCopyPairUrl()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-900/10 bg-white/70 px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-[#8B5CF6]/40 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-200"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3 w-3 text-emerald-500" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  Copy link
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </GlassCard>

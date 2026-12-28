@@ -7,14 +7,29 @@ import { authRouter } from "./routes/auth.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
 
+const PRIVATE_LAN_ORIGIN =
+  /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/;
+
 export function createApp(corsOrigin: string) {
   const app = express();
+  const allowLanInDev =
+    corsOrigin.startsWith("http://localhost") || corsOrigin.startsWith("http://127.0.0.1");
 
   app.set("trust proxy", 1);
   app.use(helmet());
   app.use(
     cors({
-      origin: corsOrigin,
+      origin(origin, callback) {
+        if (!origin || origin === corsOrigin) {
+          callback(null, true);
+          return;
+        }
+        if (allowLanInDev && PRIVATE_LAN_ORIGIN.test(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );

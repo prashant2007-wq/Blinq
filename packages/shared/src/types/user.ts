@@ -34,6 +34,7 @@ export interface QrSessionCreateResponse {
   secret: string;
   expiresAt: string;
   ttlSeconds: number;
+  lanHost?: string;
 }
 
 export interface QrSessionStatusResponse {

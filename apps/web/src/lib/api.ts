@@ -7,7 +7,23 @@ import type {
 } from "@blinq/shared";
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+function getApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  if (typeof window === "undefined") return configured;
+
+  try {
+    const parsed = new URL(configured);
+    const isLocalConfig = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    const browserHost = window.location.hostname;
+    if (isLocalConfig && browserHost !== "localhost" && browserHost !== "127.0.0.1") {
+      parsed.hostname = browserHost;
+      return parsed.toString().replace(/\/$/, "");
+    }
+  } catch {
+    // Fallback to configured string as-is.
+  }
+  return configured;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -35,7 +51,7 @@ export async function apiRequest<T>(
   const { token: tokenOverride, headers, ...rest } = options;
   const token = await getBearerToken(tokenOverride);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...rest,
     headers: {
       "Content-Type": "application/json",

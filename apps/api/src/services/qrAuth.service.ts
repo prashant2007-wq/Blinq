@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import os from "node:os";
 import type {
   PublicUser,
   QrSessionConfirmResponse,
@@ -104,6 +105,19 @@ function secretsMatch(expected: string, provided: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+function getLanIpv4(): string | undefined {
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    if (!entries) continue;
+    for (const entry of entries) {
+      if (entry.family === "IPv4" && !entry.internal) {
+        return entry.address;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Creates a short-lived QR pairing session for linking a desktop browser from mobile. */
 export async function createQrSession(): Promise<QrSessionCreateResponse> {
   const sessionId = crypto.randomUUID();
@@ -122,6 +136,7 @@ export async function createQrSession(): Promise<QrSessionCreateResponse> {
     secret,
     expiresAt: new Date(expiresAtMs).toISOString(),
     ttlSeconds: QR_TTL_SECONDS,
+    lanHost: getLanIpv4(),
   };
 }
 
