@@ -11,6 +11,8 @@ import type {
   ReactionSummary,
   SendMessageInput,
   SessionResponse,
+  SignedUploadResponse,
+  SignUploadInput,
   UpdateProfileInput,
   UserSearchResult,
 } from "@blinq/shared";
@@ -209,4 +211,10 @@ export const apiClient = {
         body: JSON.stringify({ emoji }),
       },
     ),
+
+  signUpload: (input: SignUploadInput) =>
+    apiRequest<SignedUploadResponse>("/uploads/sign", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
 };

@@ -1,10 +1,11 @@
 "use client";
 
 import { USERNAME_REGEX, updateProfileSchema } from "@blinq/shared";
-import { AtSign, Check, Loader2, User, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { AtSign, Camera, Check, Loader2, User, X } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Avatar, GlassCard, GlassInput, GlowButton } from "@/components/ui";
 import { apiClient } from "@/lib/api";
+import { uploadMediaFile } from "@/lib/uploads";
 import { useAuth } from "@/providers/AuthProvider";
 
 /** Editable user profile form backed by `PATCH /users/me`. */
@@ -22,6 +23,8 @@ export function ProfileEditor() {
     null,
   );
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -98,18 +101,61 @@ export function ProfileEditor() {
     }
   };
 
+  const handleAvatarUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    setStatusMessage(null);
+    try {
+      const uploaded = await uploadMediaFile(file, "AVATAR", file.name);
+      setAvatar(uploaded.fileUrl);
+      setStatusMessage({ type: "ok", text: "Photo uploaded. Click Save changes to apply." });
+    } catch (err) {
+      setStatusMessage({
+        type: "err",
+        text: err instanceof Error ? err.message : "Failed to upload avatar",
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   return (
     <GlassCard className="p-6 sm:p-8">
-      <div className="flex flex-wrap items-center gap-4 border-b border-slate-900/[0.08] pb-6 dark:border-white/[0.07]">
-        <Avatar src={avatar || null} name={name || "Blinq User"} size="xl" online />
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-900/[0.08] pb-6 dark:border-white/[0.07]">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar src={avatar || null} name={name || "Blinq User"} size="xl" online />
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950 dark:text-white">
+              {name || "Your Profile"}
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-zinc-400">
+              @{username || "username"}
+              {user?.email ? ` • ${user.email}` : user?.phone ? ` • ${user.phone}` : ""}
+            </p>
+          </div>
+        </div>
+
         <div>
-          <h2 className="text-lg font-semibold text-slate-950 dark:text-white">
-            {name || "Your Profile"}
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-zinc-400">
-            @{username || "username"}
-            {user?.email ? ` • ${user.email}` : user?.phone ? ` • ${user.phone}` : ""}
-          </p>
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={(e) => void handleAvatarUpload(e)}
+            className="hidden"
+          />
+          <GlowButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={uploadingAvatar}
+            onClick={() => avatarInputRef.current?.click()}
+          >
+            <Camera className="h-4 w-4 text-[#8B5CF6]" />
+            Upload photo
+          </GlowButton>
         </div>
       </div>
 
