@@ -1,0 +1,14 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Blinq",
+        "supportEmail": "prashantjee2025@gmail.com",
+        "authorizedRedirectUris": [
+          "https://blinq-prashant-2026.firebaseapp.com/__/auth/handler",
+          "http://localhost:3000"
+        ]
+      }
+    }
+  }
+}
