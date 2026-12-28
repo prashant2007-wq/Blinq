@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const inter = Inter({
+const geistSans = Geist({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-geist-sans",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
@@ -24,14 +24,16 @@ export const metadata: Metadata = {
     default: "Blinq — Real-Time Calling & Messaging",
     template: "%s | Blinq",
   },
-  description:
-    "Private real-time messaging, crystal-clear voice and video calls, and live camera filters in a futuristic dark glass workspace.",
+  description: "Real-time calling and messaging in a fast, private workspace.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} dark`}>
-      <body className="font-sans text-slate-100 antialiased">{children}</body>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} ${geistSans.className} dark`}
+    >
+      <body className="bg-[#07070F] font-sans text-white antialiased">{children}</body>
     </html>
   );
 }
