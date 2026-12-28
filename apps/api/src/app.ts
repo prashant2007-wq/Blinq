@@ -5,7 +5,9 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { apiRateLimiter } from "./middleware/rateLimit.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { contactsRouter } from "./routes/contacts.routes.js";
+import { conversationsRouter } from "./routes/conversations.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { messagesRouter } from "./routes/messages.routes.js";
 import { usersRouter } from "./routes/users.routes.js";
 
 const PRIVATE_LAN_ORIGIN =
@@ -41,6 +43,8 @@ export function createApp(corsOrigin: string) {
   app.use("/auth", authRouter);
   app.use("/users", usersRouter);
   app.use("/contacts", contactsRouter);
+  app.use("/conversations", conversationsRouter);
+  app.use("/messages", messagesRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
