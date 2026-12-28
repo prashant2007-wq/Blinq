@@ -11,6 +11,26 @@ interface PhoneOtpFormProps {
   onError?: (message: string) => void;
 }
 
+function formatPhoneAuthError(err: unknown, fallback: string): string {
+  const code = (err as { code?: string }).code;
+  switch (code) {
+    case "auth/operation-not-allowed":
+      return "Phone sign-in is not enabled in Firebase Console yet. Enable the Phone provider under Authentication → Sign-in method.";
+    case "auth/billing-not-enabled":
+      return "Real SMS OTP requires Blaze billing in Firebase, or use a free test phone number configured in Firebase Console.";
+    case "auth/invalid-phone-number":
+      return "Enter a valid phone number in international format, e.g. +15550101234.";
+    case "auth/too-many-requests":
+      return "Too many verification attempts. Please wait a bit before trying again.";
+    case "auth/invalid-verification-code":
+      return "That 6-digit verification code is incorrect.";
+    case "auth/code-expired":
+      return "Verification code expired. Request a new code.";
+    default:
+      return err instanceof Error ? err.message : fallback;
+  }
+}
+
 /** Two-step Firebase Phone OTP verification form using an invisible reCAPTCHA container. */
 export function PhoneOtpForm({ onSuccess, onError }: PhoneOtpFormProps) {
   const { firebaseReady, refreshSession } = useAuth();
@@ -60,7 +80,7 @@ export function PhoneOtpForm({ onSuccess, onError }: PhoneOtpFormProps) {
     } catch (err) {
       recaptchaRef.current?.clear();
       recaptchaRef.current = null;
-      onError?.(err instanceof Error ? err.message : "Failed to send verification code");
+      onError?.(formatPhoneAuthError(err, "Failed to send verification code"));
     } finally {
       setSubmitting(false);
     }
@@ -80,7 +100,7 @@ export function PhoneOtpForm({ onSuccess, onError }: PhoneOtpFormProps) {
       await refreshSession();
       onSuccess?.();
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : "Invalid verification code");
+      onError?.(formatPhoneAuthError(err, "Invalid verification code"));
     } finally {
       setSubmitting(false);
     }
