@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -15,8 +15,15 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#07070F",
+};
+
 export const metadata: Metadata = {
-  title: "Blinq — Real-Time Calling & Messaging",
+  title: {
+    default: "Blinq — Real-Time Calling & Messaging",
+    template: "%s | Blinq",
+  },
   description:
     "Private real-time messaging, crystal-clear voice and video calls, and live camera filters in a futuristic dark glass workspace.",
 };
