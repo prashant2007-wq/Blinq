@@ -19,5 +19,4 @@ export interface CallJoinPayload {
   call: CallRecord;
   token: string;
   livekitUrl: string;
-  watermarkUsername: string;
 }
