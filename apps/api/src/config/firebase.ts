@@ -3,6 +3,7 @@ import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { HttpError } from "../middleware/errorHandler.js";
 
 let firebaseApp: App | null = null;
+let hasServiceAccount = false;
 
 function getFirebaseApp(): App {
   if (firebaseApp) return firebaseApp;
@@ -10,6 +11,9 @@ function getFirebaseApp(): App {
   const existing = getApps()[0];
   if (existing) {
     firebaseApp = existing;
+    hasServiceAccount = Boolean(
+      process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY,
+    );
     return firebaseApp;
   }
 
@@ -17,21 +21,27 @@ function getFirebaseApp(): App {
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
 
-  if (!projectId || !clientEmail || !privateKey) {
+  if (!projectId) {
     throw new HttpError(
       503,
-      "Firebase Admin credentials are not configured on the API server",
+      "FIREBASE_PROJECT_ID is not configured on the API server",
       "AUTH_NOT_CONFIGURED",
     );
   }
 
-  firebaseApp = initializeApp({
-    credential: cert({
-      projectId,
-      clientEmail,
-      privateKey,
-    }),
-  });
+  if (clientEmail && privateKey && !privateKey.includes("REPLACE_WITH_KEY")) {
+    hasServiceAccount = true;
+    firebaseApp = initializeApp({
+      credential: cert({
+        projectId,
+        clientEmail,
+        privateKey,
+      }),
+    });
+  } else {
+    hasServiceAccount = false;
+    firebaseApp = initializeApp({ projectId });
+  }
 
   return firebaseApp;
 }
@@ -40,7 +50,7 @@ function getFirebaseApp(): App {
 export async function verifyFirebaseToken(idToken: string): Promise<DecodedIdToken> {
   const app = getFirebaseApp();
   try {
-    return await getAuth(app).verifyIdToken(idToken, true);
+    return await getAuth(app).verifyIdToken(idToken, hasServiceAccount);
   } catch {
     throw new HttpError(401, "Invalid or expired authentication token", "UNAUTHORIZED");
   }
