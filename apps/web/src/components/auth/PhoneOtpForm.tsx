@@ -17,7 +17,13 @@ function formatPhoneAuthError(err: unknown, fallback: string): string {
     case "auth/operation-not-allowed":
       return "Phone sign-in is not enabled in Firebase Console yet. Enable the Phone provider under Authentication → Sign-in method.";
     case "auth/billing-not-enabled":
-      return "Real SMS OTP requires Blaze billing in Firebase, or use a free test phone number configured in Firebase Console.";
+      return "Real SMS OTP requires Blaze billing linked in Firebase Console, or add a test phone number for local dev.";
+    case "auth/unauthorized-domain":
+      return "This domain is not authorized in Firebase Console (Authentication → Settings → Authorized domains).";
+    case "auth/captcha-check-failed":
+      return "reCAPTCHA verification failed. Check that localhost is in Firebase Authorized domains and try again.";
+    case "auth/quota-exceeded":
+      return "Daily SMS quota exceeded for this Firebase project. Try again later or check Identity Platform quotas.";
     case "auth/invalid-phone-number":
       return "Enter a valid phone number in international format, e.g. +15550101234.";
     case "auth/too-many-requests":
@@ -155,6 +161,10 @@ export function PhoneOtpForm({ onSuccess, onError }: PhoneOtpFormProps) {
           <button
             type="button"
             onClick={() => {
+              recaptchaRef.current?.clear();
+              recaptchaRef.current = null;
+              confirmationRef.current = null;
+              onError?.("");
               setStep("phone");
               setOtp("");
             }}
