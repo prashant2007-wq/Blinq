@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
+import { gsap, useGSAP } from "@/lib/gsap";
 
 interface ChatItem {
   id: string;
@@ -111,6 +112,42 @@ export function MessagingShowcase() {
   const [voiceProgress, setVoiceProgress] = useState<number>(0);
 
   const active = conversations.find((c) => c.id === activeId) ?? conversations[0]!;
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from("[data-gsap-copy]", {
+          y: 22,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 82%",
+            once: true,
+          },
+        });
+        gsap.from("[data-gsap-card]", {
+          y: 34,
+          scale: 0.985,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 80%",
+            once: true,
+          },
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: sectionRef },
+  );
 
   useEffect(() => {
     if (!playingVoiceId) {
@@ -220,18 +257,27 @@ export function MessagingShowcase() {
     >
       <div className="grid items-center gap-12 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#8B5CF6]">
+          <p
+            data-gsap-copy
+            className="text-xs font-semibold uppercase tracking-widest text-[#8B5CF6]"
+          >
             Messaging
           </p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">
+          <h2
+            data-gsap-copy
+            className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl"
+          >
             Every thread stays fast and structured.
           </h2>
-          <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-base">
+          <p
+            data-gsap-copy
+            className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-base"
+          >
             Switch between 1:1 chats and groups, reply inline, play voice notes, attach files, and
             set disappearing timers per conversation.
           </p>
 
-          <div className="space-y-2 pt-2">
+          <div data-gsap-copy className="space-y-2 pt-2">
             <p className="text-xs font-medium text-slate-500 dark:text-zinc-500">
               Disappearing timer in this thread
             </p>
@@ -255,7 +301,7 @@ export function MessagingShowcase() {
           </div>
         </div>
 
-        <div className="lg:col-span-8">
+        <div data-gsap-card className="lg:col-span-8">
           <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[#0D0D16] dark:shadow-[0_24px_70px_rgba(0,0,0,0.5)]">
             <div className="grid sm:grid-cols-12">
               {/* Conversation list */}

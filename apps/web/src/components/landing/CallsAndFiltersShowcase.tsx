@@ -11,9 +11,10 @@ import {
   UserPlus,
   Video,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar, GlowButton } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { gsap, useGSAP } from "@/lib/gsap";
 
 const FILTER_LOOKS = [
   { id: "natural", label: "Natural", css: "none" },
@@ -48,17 +49,55 @@ export function CallsAndFiltersShowcase() {
   const [contactState, setContactState] = useState<"PENDING" | "ACCEPTED" | "BLOCKED">("PENDING");
   const [ringing, setRinging] = useState<boolean>(false);
 
+  const sectionRef = useRef<HTMLElement>(null);
   const activeLook = FILTER_LOOKS.find((f) => f.id === lookId) ?? FILTER_LOOKS[0];
   const activeBackdrop = BACKDROP_MODES.find((b) => b.id === backdropId) ?? BACKDROP_MODES[0];
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from("[data-gsap-card]", {
+          y: 34,
+          scale: 0.985,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 80%",
+            once: true,
+          },
+        });
+        gsap.from("[data-gsap-copy]", {
+          y: 22,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 80%",
+            once: true,
+          },
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: sectionRef },
+  );
 
   return (
     <section
       id="calls"
+      ref={sectionRef}
       className="mx-auto max-w-6xl border-t border-slate-900/[0.07] px-4 py-20 dark:border-white/[0.06] sm:px-6 sm:py-28"
     >
       <div className="grid items-center gap-12 lg:grid-cols-12">
         {/* Interactive Camera Filter Preview */}
-        <div className="order-2 lg:order-1 lg:col-span-7">
+        <div data-gsap-card className="order-2 lg:order-1 lg:col-span-7">
           <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[#0D0D16] dark:shadow-[0_24px_70px_rgba(0,0,0,0.5)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
               <div>
@@ -198,16 +237,25 @@ export function CallsAndFiltersShowcase() {
           <p className="text-xs font-semibold uppercase tracking-widest text-[#8B5CF6]">
             Calls &amp; Filters
           </p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">
+          <h2
+            data-gsap-copy
+            className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl"
+          >
             Live camera looks, with contacts-only calling.
           </h2>
-          <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-base">
+          <p
+            data-gsap-copy
+            className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-base"
+          >
             Apply colour looks, background blur, virtual backdrops, and subtle face effects right in
             the browser. Only accepted contacts can start a call.
           </p>
 
           {/* Interactive Contact Request -> Call Unlock card */}
-          <div className="rounded-2xl border border-slate-900/10 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0D0D16]">
+          <div
+            data-gsap-copy
+            className="rounded-2xl border border-slate-900/10 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0D0D16]"
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Avatar name="Noah Reed" size="md" online={contactState === "ACCEPTED"} />
