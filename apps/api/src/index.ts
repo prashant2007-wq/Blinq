@@ -1,13 +1,12 @@
 import "dotenv/config";
 import { createServer } from "node:http";
 import { createApp } from "./app.js";
+import { loadEnv } from "./config/env.js";
 
-const port = Number(process.env.PORT ?? 4000);
-const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:3000";
-
-const app = createApp(corsOrigin);
+const env = loadEnv();
+const app = createApp(env.CORS_ORIGIN);
 const server = createServer(app);
 
-server.listen(port, () => {
-  console.warn(`Blinq API listening on http://localhost:${port}`);
+server.listen(env.PORT, () => {
+  console.warn(`Blinq API listening on http://localhost:${env.PORT}`);
 });
