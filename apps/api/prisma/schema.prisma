@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContactStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBER
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  VOICE
+  SYSTEM
+}
+
+enum CallType {
+  VOICE
+  VIDEO
+}
+
+enum CallStatus {
+  RINGING
+  ACTIVE
+  ENDED
+  MISSED
+  DECLINED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  firebaseUid String   @unique
+  name        String
+  username    String   @unique
+  phone       String?  @unique
+  email       String?  @unique
+  avatar      String?
+  bio         String?
+  lastSeen    DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sentContacts     Contact[]  @relation("ContactRequester")
+  receivedContacts Contact[]  @relation("ContactRecipient")
+  memberships      Member[]
+  messages         Message[]
+  reactions        Reaction[]
+  startedCalls     Call[]     @relation("CallStarter")
+
+  @@index([username])
+}
+
+model Contact {
+  id        String        @id @default(cuid())
+  userId    String
+  contactId String
+  status    ContactStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user    User @relation("ContactRequester", fields: [userId], references: [id], onDelete: Cascade)
+  contact User @relation("ContactRecipient", fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contactId])
+  @@index([contactId, status])
+}
+
+model Conversation {
+  id             String           @id @default(cuid())
+  type           ConversationType @default(DIRECT)
+  title          String?
+  avatarUrl      String?
+  disappearAfter Int?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  members  Member[]
+  messages Message[]
+  calls    Call[]
+}
+
+model Member {
+  id             String     @id @default(cuid())
+  conversationId String
+  userId         String
+  role           MemberRole @default(MEMBER)
+  lastReadAt     DateTime?
+  joinedAt       DateTime   @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           MessageType @default(TEXT)
+  body           String?
+  fileUrl        String?
+  fileName       String?
+  fileSize       Int?
+  mimeType       String?
+  replyToId      String?
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?     @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]    @relation("MessageReplies")
+  reactions    Reaction[]
+
+  @@index([conversationId, createdAt])
+  @@index([expiresAt])
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+}
+
+model Call {
+  id             String     @id @default(cuid())
+  conversationId String
+  startedBy      String
+  type           CallType
+  status         CallStatus @default(RINGING)
+  roomName       String     @unique
+  startedAt      DateTime   @default(now())
+  endedAt        DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  starter      User         @relation("CallStarter", fields: [startedBy], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, startedAt])
+}
