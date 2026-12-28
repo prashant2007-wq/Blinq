@@ -12,6 +12,11 @@ export interface UserProfile {
   updatedAt: string;
 }
 
+export interface SessionResponse {
+  user: UserProfile;
+  needsOnboarding: boolean;
+}
+
 export interface PublicUser {
   id: string;
   name: string;

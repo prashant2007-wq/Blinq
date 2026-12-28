@@ -12,4 +12,13 @@ export const updateProfileSchema = z.object({
   avatar: z.string().url("Avatar must be a valid URL").nullable().optional(),
 });
 
+export const usernameQuerySchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(USERNAME_REGEX, "Use 3-24 lowercase letters, numbers, or underscores"),
+});
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type UsernameQueryInput = z.infer<typeof usernameQuerySchema>;
