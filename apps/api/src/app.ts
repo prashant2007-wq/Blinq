@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { apiRateLimiter } from "./middleware/rateLimit.js";
+import { authRouter } from "./routes/auth.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 
 export function createApp(corsOrigin: string) {
@@ -20,6 +21,7 @@ export function createApp(corsOrigin: string) {
   app.use(apiRateLimiter);
 
   app.use("/health", healthRouter);
+  app.use("/auth", authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
