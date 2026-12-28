@@ -26,3 +26,24 @@ export interface PublicUser {
   lastSeen: string;
   isOnline?: boolean;
 }
+
+export type QrSessionStatus = "pending" | "approved" | "expired";
+
+export interface QrSessionCreateResponse {
+  sessionId: string;
+  secret: string;
+  expiresAt: string;
+  ttlSeconds: number;
+}
+
+export interface QrSessionStatusResponse {
+  status: QrSessionStatus;
+  expiresAt: string;
+  customToken?: string;
+  confirmedBy?: Pick<PublicUser, "name" | "username" | "avatar">;
+}
+
+export interface QrSessionConfirmResponse {
+  ok: true;
+  status: "approved";
+}

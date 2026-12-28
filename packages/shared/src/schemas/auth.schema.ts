@@ -20,5 +20,10 @@ export const usernameQuerySchema = z.object({
     .regex(USERNAME_REGEX, "Use 3-24 lowercase letters, numbers, or underscores"),
 });
 
+export const qrConfirmSchema = z.object({
+  secret: z.string().min(16, "Invalid QR secret").max(128, "Invalid QR secret"),
+});
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type UsernameQueryInput = z.infer<typeof usernameQuerySchema>;
+export type QrConfirmInput = z.infer<typeof qrConfirmSchema>;
