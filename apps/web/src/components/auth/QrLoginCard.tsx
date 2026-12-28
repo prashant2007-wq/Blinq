@@ -140,7 +140,12 @@ export function QrLoginCard() {
         }
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        if (
+          err instanceof ApiError &&
+          err.status >= 400 &&
+          err.status < 500 &&
+          err.status !== 429
+        ) {
           setStatus("error");
           setErrorMsg(err.message);
         }
@@ -149,7 +154,7 @@ export function QrLoginCard() {
 
     const interval = setInterval(() => {
       void poll();
-    }, 2500);
+    }, 3000);
 
     return () => {
       cancelled = true;

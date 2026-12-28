@@ -37,7 +37,7 @@ authRouter.post("/qr", authRateLimiter, async (_req, res, next) => {
 });
 
 /** Polls the approval state of a QR pairing session. */
-authRouter.get("/qr/:sessionId", authRateLimiter, async (req, res, next) => {
+authRouter.get("/qr/:sessionId", async (req, res, next) => {
   try {
     const sessionId = Array.isArray(req.params.sessionId)
       ? req.params.sessionId[0]
