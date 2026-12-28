@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: blinq-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: blinq
+    ports:
+      - "5432:5432"
+    volumes:
+      - blinq_pg_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: blinq-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - blinq_redis_data:/data
+
+volumes:
+  blinq_pg_data:
+  blinq_redis_data:
