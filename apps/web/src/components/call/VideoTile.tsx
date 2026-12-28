@@ -34,7 +34,10 @@ export function VideoTile({
     const el = videoRef.current;
     if (!el) return;
     el.srcObject = videoStream ?? null;
-  }, [videoStream]);
+    if (videoStream && !isCameraOff) {
+      void el.play().catch(() => undefined);
+    }
+  }, [videoStream, isCameraOff]);
 
   useEffect(() => {
     const el = audioRef.current;

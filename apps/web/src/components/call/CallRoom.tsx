@@ -1,16 +1,26 @@
 "use client";
 
 import type { CallJoinPayload } from "@blinq/shared";
-import { Room, RoomEvent, Track, type RemoteParticipant, type RemoteTrack } from "livekit-client";
-import { ArrowLeft, Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
+import {
+  LocalVideoTrack,
+  Room,
+  RoomEvent,
+  Track,
+  type RemoteParticipant,
+  type RemoteTrack,
+} from "livekit-client";
+import { ArrowLeft, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GlowButton, Skeleton } from "@/components/ui";
+import { useCameraFilter } from "@/hooks/useCameraFilter";
 import { apiClient } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { hasActiveFilter } from "@/lib/filters/canvasFilterPipeline";
 import { useAuth } from "@/providers/AuthProvider";
 import { useSocket } from "@/providers/SocketProvider";
+import { FilterToolbar } from "./FilterToolbar";
 import { VideoTile } from "./VideoTile";
 
 interface RemoteTileState {
@@ -29,7 +39,7 @@ function formatCallDuration(seconds: number): string {
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
 }
 
-/** LiveKit audio/video call room with contacts-only access, zero watermarks, and no screen share. */
+/** LiveKit audio/video call room with real-time camera filters, zero watermarks, and no screen share. */
 export function CallRoom({ callId }: { callId: string }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -42,19 +52,42 @@ export function CallRoom({ callId }: { callId: string }) {
 
   const [micEnabled, setMicEnabled] = useState(true);
   const [cameraEnabled, setCameraEnabled] = useState(true);
-  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rawLocalStream, setRawLocalStream] = useState<MediaStream | null>(null);
   const [remotes, setRemotes] = useState<RemoteTileState[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [ending, setEnding] = useState(false);
 
   const roomRef = useRef<Room | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
+  const rawLocalStreamRef = useRef<MediaStream | null>(null);
+  const publishedVideoRef = useRef<LocalVideoTrack | null>(null);
+
+  const cameraFilter = useCameraFilter(rawLocalStream, cameraEnabled);
 
   const stopLocalMedia = useCallback(() => {
-    localStreamRef.current?.getTracks().forEach((t) => t.stop());
-    localStreamRef.current = null;
-    setLocalStream(null);
+    rawLocalStreamRef.current?.getTracks().forEach((t) => t.stop());
+    rawLocalStreamRef.current = null;
+    setRawLocalStream(null);
   }, []);
+
+  const acquireCameraStream = useCallback(
+    async (withAudio: boolean): Promise<MediaStream | null> => {
+      if (!navigator.mediaDevices?.getUserMedia) return null;
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: withAudio,
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: "user",
+          },
+        });
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -69,6 +102,30 @@ export function CallRoom({ callId }: { callId: string }) {
         setPayload(data);
         const wantVideo = data.call.type === "VIDEO";
         setCameraEnabled(wantVideo);
+
+        let initialStream: MediaStream | null = null;
+        if (navigator.mediaDevices?.getUserMedia) {
+          try {
+            initialStream = await navigator.mediaDevices.getUserMedia({
+              audio: true,
+              video: wantVideo
+                ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }
+                : false,
+            });
+          } catch {
+            setNotice("Allow camera & microphone permissions in your browser to see yourself.");
+          }
+        }
+
+        if (cancelled) {
+          initialStream?.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        if (initialStream) {
+          rawLocalStreamRef.current = initialStream;
+          setRawLocalStream(initialStream);
+        }
 
         if (data.token && data.livekitUrl) {
           const room = new Room({ adaptiveStream: true, dynacast: true });
@@ -117,42 +174,19 @@ export function CallRoom({ callId }: { callId: string }) {
 
           await room.connect(data.livekitUrl, data.token);
           await room.localParticipant.setMicrophoneEnabled(true);
-          if (wantVideo) {
-            await room.localParticipant.setCameraEnabled(true);
+
+          const rawVideo = initialStream?.getVideoTracks()[0];
+          if (wantVideo && rawVideo) {
+            const track = new LocalVideoTrack(rawVideo);
+            publishedVideoRef.current = track;
+            await room.localParticipant.publishTrack(track);
           }
 
-          const tracks: MediaStreamTrack[] = [];
-          room.localParticipant.trackPublications.forEach((pub) => {
-            if (pub.track?.mediaStreamTrack) {
-              tracks.push(pub.track.mediaStreamTrack);
-            }
-          });
-          if (tracks.length > 0) {
-            const stream = new MediaStream(tracks);
-            localStreamRef.current = stream;
-            setLocalStream(stream);
-          }
           syncRemotes();
         } else {
           setNotice(
-            "LiveKit keys are not configured in apps/api/.env yet — showing local media preview.",
+            "LiveKit keys are not configured in apps/api/.env yet — showing local camera & filter preview.",
           );
-          if (navigator.mediaDevices?.getUserMedia) {
-            try {
-              const stream = await navigator.mediaDevices.getUserMedia({
-                audio: true,
-                video: wantVideo,
-              });
-              if (cancelled) {
-                stream.getTracks().forEach((t) => t.stop());
-                return;
-              }
-              localStreamRef.current = stream;
-              setLocalStream(stream);
-            } catch {
-              setNotice("Camera or microphone permission was denied for local preview.");
-            }
-          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -169,9 +203,32 @@ export function CallRoom({ callId }: { callId: string }) {
       cancelled = true;
       void roomRef.current?.disconnect();
       roomRef.current = null;
+      publishedVideoRef.current = null;
       stopLocalMedia();
     };
   }, [user, callId, stopLocalMedia]);
+
+  // Sync filtered or raw video track to LiveKit whenever filter state or camera stream updates.
+  useEffect(() => {
+    const room = roomRef.current;
+    if (!room || room.state !== "connected" || !cameraEnabled) return;
+
+    const nextTrack = cameraFilter.outputStream?.getVideoTracks()[0];
+    if (!nextTrack) return;
+
+    if (publishedVideoRef.current?.mediaStreamTrack === nextTrack) return;
+
+    const prev = publishedVideoRef.current;
+    const replacement = new LocalVideoTrack(nextTrack);
+    publishedVideoRef.current = replacement;
+
+    void (async () => {
+      if (prev) {
+        await room.localParticipant.unpublishTrack(prev, false).catch(() => undefined);
+      }
+      await room.localParticipant.publishTrack(replacement).catch(() => undefined);
+    })();
+  }, [cameraFilter.outputStream, cameraEnabled]);
 
   useEffect(() => {
     if (loading || error) return;
@@ -202,30 +259,40 @@ export function CallRoom({ callId }: { callId: string }) {
     setMicEnabled(next);
     if (roomRef.current) {
       await roomRef.current.localParticipant.setMicrophoneEnabled(next);
-    } else if (localStreamRef.current) {
-      localStreamRef.current.getAudioTracks().forEach((t) => {
-        t.enabled = next;
-      });
     }
+    rawLocalStreamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = next;
+    });
   }
 
   async function toggleCamera() {
     const next = !cameraEnabled;
     setCameraEnabled(next);
-    if (roomRef.current) {
-      await roomRef.current.localParticipant.setCameraEnabled(next);
-      const videoTrack = Array.from(
-        roomRef.current.localParticipant.videoTrackPublications.values(),
-      )[0]?.track?.mediaStreamTrack;
+
+    if (
+      next &&
+      (!rawLocalStreamRef.current || rawLocalStreamRef.current.getVideoTracks().length === 0)
+    ) {
+      const videoStream = await acquireCameraStream(false);
+      const videoTrack = videoStream?.getVideoTracks()[0];
       if (videoTrack) {
-        const stream = new MediaStream([videoTrack]);
-        localStreamRef.current = stream;
-        setLocalStream(stream);
+        const audioTracks = rawLocalStreamRef.current?.getAudioTracks() ?? [];
+        const combined = new MediaStream([...audioTracks, videoTrack]);
+        rawLocalStreamRef.current = combined;
+        setRawLocalStream(combined);
       }
-    } else if (localStreamRef.current) {
-      localStreamRef.current.getVideoTracks().forEach((t) => {
-        t.enabled = next;
-      });
+      return;
+    }
+
+    rawLocalStreamRef.current?.getVideoTracks().forEach((t) => {
+      t.enabled = next;
+    });
+    if (roomRef.current && publishedVideoRef.current) {
+      if (next) {
+        await publishedVideoRef.current.unmute();
+      } else {
+        await publishedVideoRef.current.mute();
+      }
     }
   }
 
@@ -246,6 +313,8 @@ export function CallRoom({ callId }: { callId: string }) {
   }
 
   if (!user) return null;
+
+  const filtersActive = hasActiveFilter(cameraFilter.config);
 
   return (
     <div className="flex min-h-[calc(100vh-3.5rem)] flex-col justify-between bg-slate-100 p-4 dark:bg-[#07070F] md:min-h-screen sm:p-6">
@@ -302,7 +371,7 @@ export function CallRoom({ callId }: { callId: string }) {
             <VideoTile
               name={user.name}
               avatar={user.avatar}
-              videoStream={localStream}
+              videoStream={cameraFilter.outputStream}
               isLocal
               isMuted={!micEnabled}
               isCameraOff={!cameraEnabled}
@@ -320,6 +389,14 @@ export function CallRoom({ callId }: { callId: string }) {
               />
             ))}
           </div>
+        )}
+
+        {filtersOpen && !loading && !error && (
+          <FilterToolbar
+            config={cameraFilter.config}
+            onChange={cameraFilter.setConfig}
+            onReset={cameraFilter.resetFilters}
+          />
         )}
       </main>
 
@@ -351,6 +428,20 @@ export function CallRoom({ callId }: { callId: string }) {
           )}
         >
           {cameraEnabled ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-label="Toggle camera filters"
+          className={cn(
+            "flex h-12 w-12 items-center justify-center rounded-full border transition-colors",
+            filtersOpen || filtersActive
+              ? "border-[#8B5CF6] bg-[#8B5CF6]/15 text-[#8B5CF6]"
+              : "border-slate-900/10 bg-white text-slate-800 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.07] dark:text-white",
+          )}
+        >
+          <Sparkles className="h-5 w-5" />
         </button>
 
         <GlowButton
