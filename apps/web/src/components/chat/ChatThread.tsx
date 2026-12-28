@@ -36,6 +36,7 @@ import { apiClient } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatBytes, uploadMediaFile } from "@/lib/uploads";
 import { useAuth } from "@/providers/AuthProvider";
+import { useCall } from "@/providers/CallProvider";
 import { useSocket } from "@/providers/SocketProvider";
 import { VoiceRecorderBar } from "./VoiceRecorderBar";
 
@@ -79,6 +80,7 @@ function formatMessageTime(iso: string): string {
 /** Real-time 1:1 and group chat view with reactions, replies, edits, and read receipts. */
 export function ChatThread({ conversationId }: ChatThreadProps) {
   const { user } = useAuth();
+  const { initiateCall, callError } = useCall();
   const {
     socket,
     onlineUsers,
@@ -429,22 +431,33 @@ export function ChatThread({ conversationId }: ChatThreadProps) {
 
           <button
             type="button"
-            disabled
-            title="Voice calls arrive in Phase 5"
-            className="rounded-xl border border-slate-900/10 p-2 text-slate-400 opacity-60 dark:border-white/10 dark:text-zinc-500"
+            onClick={() => void initiateCall(conversationId, "VOICE")}
+            title="Start voice call"
+            aria-label="Start voice call"
+            className="rounded-xl border border-slate-900/10 p-2 text-slate-600 transition-colors hover:border-[#8B5CF6]/40 hover:bg-[#8B5CF6]/10 hover:text-[#8B5CF6] dark:border-white/10 dark:text-zinc-300"
           >
             <Phone className="h-4 w-4" />
           </button>
           <button
             type="button"
-            disabled
-            title="Video calls arrive in Phase 5"
-            className="rounded-xl border border-slate-900/10 p-2 text-slate-400 opacity-60 dark:border-white/10 dark:text-zinc-500"
+            onClick={() => void initiateCall(conversationId, "VIDEO")}
+            title="Start video call"
+            aria-label="Start video call"
+            className="rounded-xl border border-slate-900/10 p-2 text-slate-600 transition-colors hover:border-[#8B5CF6]/40 hover:bg-[#8B5CF6]/10 hover:text-[#8B5CF6] dark:border-white/10 dark:text-zinc-300"
           >
             <Video className="h-4 w-4" />
           </button>
         </div>
       </header>
+
+      {callError && (
+        <div
+          role="alert"
+          className="border-b border-rose-500/20 bg-rose-500/10 px-4 py-2 text-xs text-rose-600 dark:text-rose-200 sm:px-6"
+        >
+          {callError}
+        </div>
+      )}
 
       {/* Messages */}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">

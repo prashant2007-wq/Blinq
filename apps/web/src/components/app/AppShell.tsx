@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, MessageSquare, Settings, User, Users } from "lucide-react";
+import { LogOut, MessageSquare, Phone, Settings, User, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import { useAuth } from "@/providers/AuthProvider";
 
 const navItems = [
   { href: "/chats", label: "Chats", icon: MessageSquare },
+  { href: "/calls", label: "Calls", icon: Phone },
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/profile", label: "Profile", icon: User },
   { href: "/settings", label: "Settings", icon: Settings },
