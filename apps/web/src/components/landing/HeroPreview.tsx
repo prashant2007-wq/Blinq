@@ -434,13 +434,13 @@ export function HeroPreview() {
                         type="button"
                         onClick={() => setPinnedId(person.id)}
                         className={cn(
-                          "group relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl border border-slate-900/10 bg-gradient-to-br text-left transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#8B5CF6]/60 dark:border-white/[0.08]",
+                          "group relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-slate-900/10 bg-gradient-to-br pb-5 text-left transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#8B5CF6]/60 dark:border-white/[0.08] sm:aspect-[16/10] sm:pb-0",
                           person.backdrop,
                         )}
                         style={{ filter: activeLook.filter }}
                       >
                         {person.camOn ? (
-                          <Avatar name={person.name} size="md" />
+                          <Avatar name={person.name} size="sm" className="sm:scale-110" />
                         ) : (
                           <VideoOff className="h-4 w-4 text-zinc-400" />
                         )}
