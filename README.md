@@ -85,29 +85,148 @@ flowchart LR
 
 ---
 
-## Monorepo Structure
+## Repository Structure
 
 ```text
 Blinq/
+├── .env.example                                  # Root environment reference
+├── docker-compose.yml                            # Local PostgreSQL + Redis services
+├── eslint.config.mjs                             # Shared ESLint flat config
+├── firebase.json                                 # Firebase Auth providers config (Google Sign-In)
+├── package.json                                  # Root npm workspaces & monorepo scripts
+├── tsconfig.base.json                            # Shared strict TypeScript compiler options
+│
 ├── apps/
-│   ├── api/                        # Express REST API, Socket.IO server & Prisma ORM
-│   │   ├── prisma/                 # PostgreSQL schema, migrations & seed script
+│   ├── api/                                      # Express + Socket.IO + Prisma backend (@blinq/api)
+│   │   ├── .env.example
+│   │   ├── package.json
+│   │   ├── tsconfig.json
+│   │   ├── prisma/
+│   │   │   ├── schema.prisma                     # User, Contact, Conversation, Member, Message, Reaction, Call
+│   │   │   ├── seed.ts                           # Sample development seed data
+│   │   │   └── migrations/                       # PostgreSQL migration history
 │   │   └── src/
-│   │       ├── config/             # Env validation, Firebase Admin, Prisma, Redis
-│   │       ├── middleware/         # Bearer auth, Zod validation, rate limits, errors
-│   │       ├── routes/             # /auth, /users, /contacts, /conversations, /messages, /uploads, /calls
-│   │       ├── services/           # Business logic + disappearing message expiry worker
-│   │       ├── socket/             # Socket.IO auth handshake, rooms, typing & presence
-│   │       └── __tests__/          # Vitest + Supertest API & service suites
-│   └── web/                        # Next.js 15 App Router frontend
+│   │       ├── app.ts                            # Express app, Helmet, CORS, rate limiters & route mounting
+│   │       ├── index.ts                          # HTTP + Socket.IO server entrypoint & graceful shutdown
+│   │       ├── config/
+│   │       │   ├── env.ts                        # Zod-validated environment configuration
+│   │       │   ├── firebase.ts                   # Firebase Admin token verification & QR custom token minting
+│   │       │   ├── prisma.ts                     # Prisma client singleton
+│   │       │   └── redis.ts                      # Lazy ioredis client with graceful offline fallback
+│   │       ├── middleware/
+│   │       │   ├── auth.ts                       # requireFirebaseAuth & requireAuth (loads PostgreSQL user)
+│   │       │   ├── errorHandler.ts               # HttpError class, 404 & centralized error serializer
+│   │       │   ├── rateLimit.ts                  # General (120/min) & auth (25/min) rate limiters
+│   │       │   └── validate.ts                   # Zod request body validation middleware
+│   │       ├── routes/
+│   │       │   ├── auth.routes.ts                # /auth/session, /auth/qr, /auth/qr/:id, /auth/qr/:id/confirm
+│   │       │   ├── calls.routes.ts               # /calls, /calls/:id, accept, decline, end
+│   │       │   ├── contacts.routes.ts            # /contacts, requests, block/unblock, /contacts/invite
+│   │       │   ├── conversations.routes.ts       # /conversations, messages pagination, read receipts, disappear
+│   │       │   ├── health.routes.ts              # /health DB + Redis connectivity probe
+│   │       │   ├── messages.routes.ts            # /messages create, edit, soft delete, emoji reactions
+│   │       │   ├── uploads.routes.ts             # /uploads/sign, /uploads/local, /uploads/files/:fileName
+│   │       │   └── users.routes.ts               # /users/me, /users/check-username, /users/search
+│   │       ├── services/
+│   │       │   ├── call.service.ts               # Contacts-only calling, LiveKit JWT minting & call history
+│   │       │   ├── contact.service.ts            # @username/name/email search, requests & blocking guards
+│   │       │   ├── conversation.service.ts       # 1:1 & group thread lifecycle, unread counts & read cursors
+│   │       │   ├── expiry.worker.ts              # 30s background purge for disappearing messages
+│   │       │   ├── invite.service.ts             # 24h shareable invite links (Redis + memory fallback)
+│   │       │   ├── message.service.ts            # Message persistence, edits, deletes & reactions
+│   │       │   ├── presence.service.ts           # Active socket tracking for online/offline indicators
+│   │       │   ├── qrAuth.service.ts             # 120s QR pairing sessions & LAN IP auto-detection
+│   │       │   ├── upload.service.ts             # MIME/size validation, Cloudinary SHA-1 signing & local disk
+│   │       │   └── user.service.ts               # Firebase claim sync & @username profile updates
+│   │       ├── socket/
+│   │       │   ├── emitter.ts                    # Typed Socket.IO room & user broadcasters
+│   │       │   └── index.ts                      # Firebase Socket.IO auth handshake, typing & presence events
+│   │       └── __tests__/
+│   │           ├── api.routes.test.ts            # Supertest HTTP route & CORS integration tests
+│   │           ├── qrAuth.service.test.ts        # QR pairing lifecycle unit tests
+│   │           └── upload.service.test.ts        # Upload validation & Cloudinary signature tests
+│   │
+│   └── web/                                      # Next.js 15 App Router frontend (@blinq/web)
+│       ├── .env.example
+│       ├── next.config.ts
+│       ├── package.json
+│       ├── postcss.config.mjs
+│       ├── tailwind.config.ts
+│       ├── tsconfig.json
 │       └── src/
-│           ├── app/                # Landing (/), /login, /qr, /invite/[code], /(app)/*
-│           ├── components/         # Landing, UI primitives, Chat, Contacts, Call, Profile
-│           ├── hooks/              # useVoiceRecorder, useCameraFilter, useReducedMotion
-│           ├── lib/                # Typed API client, Firebase, Socket.IO, uploads, Canvas filters
-│           └── providers/          # ThemeProvider, AuthProvider, SocketProvider, CallProvider
+│           ├── app/
+│           │   ├── globals.css                   # Dual-theme tokens & smooth keyframe utilities
+│           │   ├── icon.svg                      # Blinq vector favicon
+│           │   ├── layout.tsx                    # Geist + Geist Mono fonts & Theme/Auth providers
+│           │   ├── page.tsx                      # High-speed landing page (99 Lighthouse Perf)
+│           │   ├── login/page.tsx                # Google, Phone OTP & QR link entry
+│           │   ├── onboarding/page.tsx           # First-time @username & profile setup
+│           │   ├── qr/
+│           │   │   ├── page.tsx                  # Live scannable QR code desktop pairing page
+│           │   │   └── confirm/page.tsx          # Mobile approval screen for QR web login
+│           │   ├── invite/[code]/page.tsx        # Public invite preview & one-click contact accept
+│           │   └── (app)/                        # Authenticated workspace shell
+│           │       ├── layout.tsx                # SocketProvider + CallProvider + AppShell
+│           │       ├── chats/
+│           │       │   ├── page.tsx              # Conversations split-view entry
+│           │       │   └── [id]/page.tsx         # Live 1:1 & group message thread
+│           │       ├── calls/page.tsx            # Call history & quick redial
+│           │       ├── call/[id]/page.tsx        # LiveKit WebRTC call room + camera filters
+│           │       ├── contacts/page.tsx         # Search, invites, accepted contacts & block list
+│           │       ├── profile/page.tsx          # Display name, @username, bio & avatar upload
+│           │       └── settings/page.tsx         # Appearance, privacy rules, QR link & sign out
+│           ├── components/
+│           │   ├── app/AppShell.tsx              # Responsive sidebar & mobile bottom navigation
+│           │   ├── auth/                         # GoogleSignInButton, PhoneOtpForm, OnboardingWizard, QrLoginCard
+│           │   ├── call/                         # CallRoom, VideoTile, FilterToolbar, IncomingCallModal, CallHistoryList
+│           │   ├── chat/                         # ConversationSidebar, ChatThread, VoiceRecorderBar
+│           │   ├── contacts/ContactsWorkspace.tsx
+│           │   ├── landing/                      # Navbar, HeroSection, HeroPreview, MessagingShowcase, CallsAndFiltersShowcase, LaunchCtaSection, Footer
+│           │   ├── profile/ProfileEditor.tsx
+│           │   ├── settings/SettingsPanel.tsx
+│           │   └── ui/                           # BlinqLogo, GlassCard, GlowButton, GlassInput, Avatar, Badge, Modal, Skeleton, ThemeToggle
+│           ├── hooks/
+│           │   ├── useCameraFilter.ts            # Real-time 30fps Canvas stream filter hook
+│           │   ├── useReducedMotion.ts           # prefers-reduced-motion accessibility hook
+│           │   └── useVoiceRecorder.ts           # MediaRecorder audio capture hook
+│           ├── lib/
+│           │   ├── api.ts                        # Typed fetch client with Firebase Bearer token & LAN host resolution
+│           │   ├── cn.ts                         # clsx + tailwind-merge utility
+│           │   ├── firebase.ts                   # Lazy Firebase Auth client initialization
+│           │   ├── socket.ts                     # Typed Socket.IO client factory
+│           │   ├── uploads.ts                    # Client validation & Cloudinary/local upload helper
+│           │   └── filters/
+│           │       └── canvasFilterPipeline.ts   # Color grades, background blur/backdrops & face effects
+│           └── providers/
+│               ├── AuthProvider.tsx              # Firebase auth state & PostgreSQL session sync
+│               ├── CallProvider.tsx              # Incoming ring state & call initiation
+│               ├── SocketProvider.tsx            # Live WebSocket connection, typing & presence
+│               └── ThemeProvider.tsx             # Dual Dark/Light theme persistence
+│
 └── packages/
-    └── shared/                     # Shared Zod schemas, TS contracts, limits & filter presets
+    └── shared/                                   # Shared contracts & validation (@blinq/shared)
+        ├── package.json
+        ├── tsconfig.json
+        └── src/
+            ├── index.ts                          # Barrel exports
+            ├── constants/
+            │   ├── filters.ts                    # Color filter, background & face effect presets
+            │   └── limits.ts                     # File size limits, MIME allowlists & disappear presets
+            ├── schemas/
+            │   ├── auth.schema.ts                # Profile, username & QR confirm Zod schemas
+            │   ├── call.schema.ts                # Start call Zod schema
+            │   ├── chat.schema.ts                # Conversation, message, edit, reaction & timer schemas
+            │   ├── contact.schema.ts             # Contact request & response Zod schemas
+            │   └── upload.schema.ts              # Signed upload metadata Zod schema
+            ├── types/
+            │   ├── call.ts                       # CallRecord & CallJoinPayload
+            │   ├── chat.ts                       # ChatMessage, ConversationSummary & MessagesPageResponse
+            │   ├── contact.ts                    # ContactRecord, ContactsOverview & invite types
+            │   ├── socket.ts                     # ServerToClientEvents & ClientToServerEvents
+            │   ├── upload.ts                     # SignedUploadResponse & UploadedFileResult
+            │   └── user.ts                       # UserProfile, PublicUser & QR session types
+            └── __tests__/
+                └── schemas.test.ts               # Vitest schema validation suite
 ```
 
 ---
