@@ -1,4 +1,10 @@
-import type { SessionResponse, UpdateProfileInput } from "@blinq/shared";
+import type {
+  QrSessionConfirmResponse,
+  QrSessionCreateResponse,
+  QrSessionStatusResponse,
+  SessionResponse,
+  UpdateProfileInput,
+} from "@blinq/shared";
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -70,4 +76,15 @@ export const apiClient = {
     apiRequest<{ available: boolean; error?: string }>(
       `/users/check-username?username=${encodeURIComponent(username)}`,
     ),
+
+  createQrSession: () => apiRequest<QrSessionCreateResponse>("/auth/qr", { method: "POST" }),
+
+  getQrSessionStatus: (sessionId: string) =>
+    apiRequest<QrSessionStatusResponse>(`/auth/qr/${encodeURIComponent(sessionId)}`),
+
+  confirmQrSession: (sessionId: string, secret: string) =>
+    apiRequest<QrSessionConfirmResponse>(`/auth/qr/${encodeURIComponent(sessionId)}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ secret }),
+    }),
 };
