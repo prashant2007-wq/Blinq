@@ -10,22 +10,20 @@ export interface GlowButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 const variantClasses: Record<NonNullable<GlowButtonProps["variant"]>, string> = {
-  primary:
-    "bg-gradient-to-r from-[#8B5CF6] to-[#22D3EE] text-[#07070F] font-semibold shadow-glow-violet hover:brightness-110",
+  primary: "bg-[#8B5CF6] text-white font-medium hover:bg-[#7C3AED]",
   secondary:
-    "border border-white/15 bg-white/5 text-slate-100 backdrop-blur-md hover:border-cyan-400/40 hover:bg-white/10",
-  ghost: "text-slate-300 hover:bg-white/5 hover:text-white",
-  danger:
-    "border border-rose-500/35 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 hover:border-rose-400/50",
+    "border border-white/[0.12] bg-white/[0.03] text-white hover:border-white/25 hover:bg-white/[0.07]",
+  ghost: "text-zinc-300 hover:bg-white/[0.05] hover:text-white",
+  danger: "border border-rose-500/35 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25",
 };
 
 const sizeClasses: Record<NonNullable<GlowButtonProps["size"]>, string> = {
-  sm: "h-9 px-3.5 text-xs rounded-xl gap-1.5",
-  md: "h-11 px-5 text-sm rounded-xl gap-2",
-  lg: "h-12 px-6 text-base rounded-2xl gap-2.5",
+  sm: "h-9 px-3.5 text-xs rounded-lg gap-1.5",
+  md: "h-10 px-4 text-sm rounded-xl gap-2",
+  lg: "h-11 px-5 text-sm rounded-xl gap-2",
 };
 
-/** Luminous glass-styled action button with loading and focus-visible states. */
+/** Clean action button using transform/opacity transitions and a single violet accent. */
 export function GlowButton({
   children,
   className,
@@ -41,8 +39,8 @@ export function GlowButton({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-200",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#07070F]",
+        "inline-flex items-center justify-center whitespace-nowrap font-medium transition-[background-color,border-color,transform,opacity] duration-150 active:scale-[0.98]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07070F]",
         "disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],

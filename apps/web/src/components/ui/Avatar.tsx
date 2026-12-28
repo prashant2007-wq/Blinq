@@ -22,13 +22,13 @@ function getInitials(name: string): string {
   return `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
 }
 
-/** User avatar with gradient initials fallback and optional online status dot. */
+/** User avatar with initials fallback and optional online status dot. */
 export function Avatar({ src, name, size = "md", online, className }: AvatarProps) {
   return (
     <div className={cn("relative inline-flex shrink-0", className)}>
       <div
         className={cn(
-          "flex items-center justify-center overflow-hidden rounded-full border border-white/15 bg-gradient-to-br from-violet-500/35 to-cyan-400/25 font-display font-semibold text-white",
+          "flex items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#1B1B2B] font-semibold text-white",
           sizeClasses[size],
         )}
       >
@@ -48,7 +48,7 @@ export function Avatar({ src, name, size = "md", online, className }: AvatarProp
           aria-label={online ? "Online" : "Offline"}
           className={cn(
             "absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#07070F]",
-            online ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" : "bg-slate-500",
+            online ? "bg-emerald-400" : "bg-zinc-500",
           )}
         />
       )}
