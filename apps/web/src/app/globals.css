@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --blinq-bg: #07070f;
+  --blinq-violet: #8b5cf6;
+  --blinq-cyan: #22d3ee;
+}
+
+html {
+  background-color: var(--blinq-bg);
+  color: #f4f4fb;
+  scroll-behavior: auto;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--blinq-bg);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.14), transparent 36%),
+    radial-gradient(circle at 82% 20%, rgba(34, 211, 238, 0.1), transparent 34%);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.35);
+  color: #ffffff;
+}
+
+@layer components {
+  .glass-panel {
+    @apply rounded-2xl border border-white/10 bg-[#111221]/65 shadow-glass backdrop-blur-xl;
+  }
+
+  .glass-panel-hover {
+    @apply transition-all duration-300 hover:border-white/20 hover:bg-[#16182c]/75;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
